@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hassan Masroor — Video Editor</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0a;
+    --bg2: #111111;
+    --accent: #ff3c00;
+    --accent2: #ffb800;
+    --text: #f0ece4;
+    --muted: #888;
+    --border: rgba(240,236,228,0.1);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-weight: 300;
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* Custom cursor */
+  .cursor {
+    position: fixed;
+    width: 12px; height: 12px;
+    background: var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9999;
+    transform: translate(-50%, -50%);
+    transition: transform 0.1s, width 0.2s, height 0.2s, background 0.2s;
+    mix-blend-mode: difference;
+  }
+  .cursor-ring {
+    position: fixed;
+    width: 40px; height: 40px;
+    border: 1px solid var(--accent);
+    border-radius: 50%;
+    pointer-events: none;
+    z-index: 9998;
+    transform: translate(-50%, -50%);
+    transition: transform 0.15s ease, width 0.3s, height 0.3s, opacity 0.3s;
+    opacity: 0.5;
+  }
+
+  /* NAV */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0;
+    z-index: 100;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1.5rem 3rem;
+    mix-blend-mode: difference;
+  }
+  .nav-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 0.1em;
+    color: var(--text);
+    text-decoration: none;
+  }
+  .nav-links { display: flex; gap: 2.5rem; list-style: none; }
+  .nav-links a {
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.8rem;
+    letter-spacing: 0.15em;
+    text-transform: uppercase;
+    transition: color 0.2s;
+  }
+  .nav-links a:hover { color: var(--text); }
+
+  /* HERO */
+  .hero {
+    min-height: 100vh;
+    display: flex; flex-direction: column; justify-content: flex-end;
+    padding: 4rem 3rem;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .hero-bg {
+    position: absolute; inset: 0;
+    background:
+      radial-gradient(ellipse 60% 50% at 70% 40%, rgba(255,60,0,0.12) 0%, transparent 70%),
+      radial-gradient(ellipse 40% 40% at 20% 70%, rgba(255,184,0,0.07) 0%, transparent 60%);
+  }
+
+  .hero-film-strip {
+    position: absolute; top: 0; right: 6rem;
+    width: 80px; height: 100vh;
+    display: flex; flex-direction: column;
+    opacity: 0.08;
+  }
+  .film-hole {
+    width: 100%; aspect-ratio: 1;
+    border: 2px solid var(--text);
+    border-radius: 4px;
+    flex-shrink: 0;
+    margin: 4px 0;
+  }
+
+  .hero-tag {
+    font-size: 0.75rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1.5rem;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.2s forwards;
+  }
+
+  .hero-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(5rem, 14vw, 13rem);
+    line-height: 0.9;
+    letter-spacing: -0.02em;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.4s forwards;
+  }
+
+  .hero-name span { color: var(--accent); }
+
+  .hero-sub {
+    font-size: clamp(1rem, 2vw, 1.4rem);
+    color: var(--muted);
+    font-style: italic;
+    margin-top: 1.5rem;
+    max-width: 500px;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.6s forwards;
+  }
+
+  .hero-cta {
+    margin-top: 3rem;
+    display: flex; gap: 1.5rem; align-items: center;
+    opacity: 0;
+    animation: fadeUp 0.8s 0.8s forwards;
+  }
+
+  .btn-primary {
+    display: inline-block;
+    padding: 0.9rem 2.5rem;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .btn-primary:hover { background: #e03000; transform: translateY(-2px); }
+
+  .btn-ghost {
+    display: inline-flex; align-items: center; gap: 8px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: gap 0.2s;
+  }
+  .btn-ghost:hover { gap: 14px; }
+  .btn-ghost::after { content: '→'; }
+
+  .hero-scroll {
+    position: absolute; right: 3rem; bottom: 3rem;
+    writing-mode: vertical-rl;
+    font-size: 0.7rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex; align-items: center; gap: 12px;
+    opacity: 0;
+    animation: fadeIn 1s 1.2s forwards;
+  }
+  .hero-scroll::before {
+    content: '';
+    width: 1px; height: 60px;
+    background: var(--muted);
+    animation: scrollLine 2s 1.5s ease-in-out infinite;
+  }
+
+  /* REEL COUNTER */
+  .stats-bar {
+    background: var(--accent);
+    padding: 1.2rem 3rem;
+    display: flex; gap: 4rem;
+    overflow: hidden;
+  }
+  .stat { display: flex; align-items: baseline; gap: 10px; white-space: nowrap; }
+  .stat-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 2.2rem;
+    color: #fff;
+  }
+  .stat-label {
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: rgba(255,255,255,0.7);
+  }
+
+  /* WORK */
+  .section { padding: 7rem 3rem; }
+
+  .section-label {
+    font-size: 0.7rem;
+    letter-spacing: 0.25em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 1rem;
+  }
+
+  .section-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(2.5rem, 6vw, 5rem);
+    line-height: 1;
+    margin-bottom: 3rem;
+  }
+
+  .work-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 2px;
+  }
+
+  .work-item {
+    position: relative;
+    aspect-ratio: 16/9;
+    background: var(--bg2);
+    overflow: hidden;
+    cursor: none;
+  }
+  .work-item.tall { aspect-ratio: 9/10; }
+
+  .work-thumb {
+    width: 100%; height: 100%;
+    display: flex; align-items: center; justify-content: center;
+    position: relative;
+    transition: transform 0.6s cubic-bezier(0.25,0.46,0.45,0.94);
+  }
+
+  .work-item:hover .work-thumb { transform: scale(1.05); }
+
+  .work-bg {
+    position: absolute; inset: 0;
+    transition: opacity 0.4s;
+  }
+
+  .work-item:nth-child(1) .work-bg { background: linear-gradient(135deg, #1a0a00, #3d1500); }
+  .work-item:nth-child(2) .work-bg { background: linear-gradient(135deg, #00101a, #002435); }
+  .work-item:nth-child(3) .work-bg { background: linear-gradient(135deg, #0d0010, #1f0030); }
+  .work-item:nth-child(4) .work-bg { background: linear-gradient(135deg, #0a1400, #1a2d00); }
+
+  .work-play {
+    width: 60px; height: 60px;
+    border: 1.5px solid rgba(255,255,255,0.4);
+    border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    z-index: 1;
+    transition: all 0.3s;
+  }
+  .work-item:hover .work-play {
+    border-color: var(--accent);
+    background: var(--accent);
+    transform: scale(1.1);
+  }
+  .play-icon {
+    width: 0; height: 0;
+    border-style: solid;
+    border-width: 9px 0 9px 18px;
+    border-color: transparent transparent transparent rgba(255,255,255,0.8);
+    margin-left: 4px;
+  }
+  .work-item:hover .play-icon { border-color: transparent transparent transparent #fff; }
+
+  .work-info {
+    position: absolute; bottom: 0; left: 0; right: 0;
+    padding: 2rem;
+    background: linear-gradient(transparent, rgba(0,0,0,0.85));
+    transform: translateY(20px);
+    opacity: 0;
+    transition: all 0.3s;
+  }
+  .work-item:hover .work-info { transform: translateY(0); opacity: 1; }
+
+  .work-cat {
+    font-size: 0.65rem;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+  .work-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 0.05em;
+  }
+
+  .work-item.span2 { grid-column: span 2; aspect-ratio: 21/7; }
+
+  /* SERVICES */
+  .services { background: var(--bg2); }
+
+  .services-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1px;
+    margin-top: 3rem;
+    border: 1px solid var(--border);
+  }
+
+  .service-item {
+    padding: 2.5rem 2rem;
+    border-right: 1px solid var(--border);
+    position: relative;
+    overflow: hidden;
+    transition: background 0.3s;
+  }
+  .service-item:last-child { border-right: none; }
+  .service-item:hover { background: rgba(255,60,0,0.05); }
+
+  .service-num {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 4rem;
+    color: var(--border);
+    line-height: 1;
+    margin-bottom: 1rem;
+    transition: color 0.3s;
+  }
+  .service-item:hover .service-num { color: rgba(255,60,0,0.3); }
+
+  .service-name {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 0.05em;
+    margin-bottom: 0.75rem;
+  }
+
+  .service-desc {
+    font-size: 0.88rem;
+    line-height: 1.7;
+    color: var(--muted);
+  }
+
+  /* TOOLS */
+  .tools-list {
+    display: flex; flex-wrap: wrap; gap: 1rem;
+    margin-top: 2rem;
+  }
+  .tool-badge {
+    padding: 0.5rem 1.2rem;
+    border: 0.5px solid var(--border);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--muted);
+    transition: all 0.2s;
+  }
+  .tool-badge:hover { border-color: var(--accent); color: var(--accent); }
+
+  /* ABOUT */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6rem;
+    align-items: center;
+  }
+  .about-visual {
+    aspect-ratio: 3/4;
+    background: var(--bg2);
+    position: relative;
+    overflow: hidden;
+  }
+  .about-visual-inner {
+    position: absolute; inset: 0;
+    background:
+      linear-gradient(135deg, #1a0800 0%, #0a0a0a 60%),
+      repeating-linear-gradient(0deg, transparent, transparent 30px, rgba(255,60,0,0.03) 30px, rgba(255,60,0,0.03) 31px),
+      repeating-linear-gradient(90deg, transparent, transparent 30px, rgba(255,60,0,0.03) 30px, rgba(255,60,0,0.03) 31px);
+    display: flex; align-items: center; justify-content: center;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 8rem;
+    color: rgba(255,60,0,0.15);
+    letter-spacing: -0.05em;
+  }
+  .about-accent {
+    position: absolute; bottom: -1px; left: -1px; right: -1px;
+    height: 4px;
+    background: var(--accent);
+  }
+  .about-text p {
+    font-size: 1.05rem;
+    line-height: 1.85;
+    color: rgba(240,236,228,0.75);
+    margin-bottom: 1.5rem;
+  }
+  .about-text p strong { color: var(--text); font-weight: 500; }
+
+  /* CONTACT */
+  .contact { background: var(--accent); padding: 7rem 3rem; }
+  .contact .section-label { color: rgba(255,255,255,0.7); }
+  .contact .section-title { color: #fff; font-size: clamp(3rem, 8vw, 7rem); }
+
+  .contact-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 4rem; margin-top: 3rem; }
+
+  .contact-info p { color: rgba(255,255,255,0.75); line-height: 1.8; font-size: 1rem; }
+  .contact-info a { color: #fff; }
+
+  .contact-links { display: flex; flex-direction: column; gap: 1rem; margin-top: 2rem; }
+  .contact-link {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 1rem 1.5rem;
+    background: rgba(255,255,255,0.15);
+    color: #fff;
+    text-decoration: none;
+    font-size: 0.85rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    transition: background 0.2s;
+  }
+  .contact-link:hover { background: rgba(255,255,255,0.25); }
+
+  .contact-form input,
+  .contact-form textarea {
+    width: 100%;
+    background: rgba(255,255,255,0.1);
+    border: none;
+    border-bottom: 1px solid rgba(255,255,255,0.3);
+    padding: 0.9rem 0;
+    color: #fff;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.95rem;
+    outline: none;
+    margin-bottom: 1.5rem;
+    transition: border-color 0.2s;
+  }
+  .contact-form input::placeholder,
+  .contact-form textarea::placeholder { color: rgba(255,255,255,0.5); }
+  .contact-form input:focus,
+  .contact-form textarea:focus { border-bottom-color: #fff; }
+  .contact-form textarea { height: 100px; resize: none; }
+
+  .btn-send {
+    padding: 0.9rem 2.5rem;
+    background: #fff;
+    color: var(--accent);
+    border: none;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 0.85rem;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    font-weight: 500;
+    cursor: none;
+    transition: background 0.2s, transform 0.2s;
+  }
+  .btn-send:hover { background: #f0ece4; transform: translateY(-2px); }
+
+  /* FOOTER */
+  footer {
+    padding: 2rem 3rem;
+    display: flex; justify-content: space-between; align-items: center;
+    border-top: 0.5px solid var(--border);
+  }
+  footer p { font-size: 0.75rem; color: var(--muted); letter-spacing: 0.05em; }
+  .footer-logo {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 0.1em;
+    color: var(--muted);
+  }
+
+  /* ANIMATIONS */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+  @keyframes scrollLine {
+    0%, 100% { transform: scaleY(1); opacity: 1; }
+    50% { transform: scaleY(0.3); opacity: 0.3; }
+  }
+
+  .reveal {
+    opacity: 0;
+    transform: translateY(40px);
+    transition: opacity 0.8s ease, transform 0.8s ease;
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+</style>
+</head>
+<body>
+
+<div class="cursor" id="cursor"></div>
+<div class="cursor-ring" id="cursorRing"></div>
+
+<!-- NAV -->
+<nav>
+  <a href="#" class="nav-logo">HM</a>
+  <ul class="nav-links">
+    <li><a href="#work">Work</a></li>
+    <li><a href="#services">Services</a></li>
+    <li><a href="#about">About</a></li>
+    <li><a href="#contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-bg"></div>
+
+  <div class="hero-film-strip">
+    <script>for(let i=0;i<40;i++) document.write('<div class="film-hole"></div>')</script>
+  </div>
+
+  <p class="hero-tag">✦ Available for projects · Based in Pakistan</p>
+  <h1 class="hero-name">Hassan<br><span>Masroor</span></h1>
+  <p class="hero-sub">Professional Video Editor crafting cinematic stories that move people — frame by frame.</p>
+
+  <div class="hero-cta">
+    <a href="#work" class="btn-primary">View My Work</a>
+    <a href="#contact" class="btn-ghost">Get In Touch</a>
+  </div>
+
+  <div class="hero-scroll">Scroll</div>
+</section>
+
+<!-- STATS -->
+<div class="stats-bar">
+  <div class="stat"><span class="stat-num">150+</span><span class="stat-label">Projects Delivered</span></div>
+  <div class="stat"><span class="stat-num">5+</span><span class="stat-label">Years Experience</span></div>
+  <div class="stat"><span class="stat-num">40+</span><span class="stat-label">Happy Clients</span></div>
+  <div class="stat"><span class="stat-num">∞</span><span class="stat-label">Frames of Passion</span></div>
+</div>
+
+<!-- WORK -->
+<section class="section" id="work">
+  <p class="section-label reveal">Selected Work</p>
+  <h2 class="section-title reveal">Featured<br>Projects</h2>
+
+  <div class="work-grid reveal">
+    <div class="work-item">
+      <div class="work-thumb">
+        <div class="work-bg"></div>
+        <div class="work-play"><div class="play-icon"></div></div>
+        <div class="work-info">
+          <p class="work-cat">Commercial</p>
+          <p class="work-title">Brand Launch Reel</p>
+        </div>
+      </div>
+    </div>
+    <div class="work-item">
+      <div class="work-thumb">
+        <div class="work-bg"></div>
+        <div class="work-play"><div class="play-icon"></div></div>
+        <div class="work-info">
+          <p class="work-cat">Documentary</p>
+          <p class="work-title">City of Lights</p>
+        </div>
+      </div>
+    </div>
+    <div class="work-item">
+      <div class="work-thumb">
+        <div class="work-bg"></div>
+        <div class="work-play"><div class="play-icon"></div></div>
+        <div class="work-info">
+          <p class="work-cat">Music Video</p>
+          <p class="work-title">Echoes</p>
+        </div>
+      </div>
+    </div>
+    <div class="work-item">
+      <div class="work-thumb">
+        <div class="work-bg"></div>
+        <div class="work-play"><div class="play-icon"></div></div>
+        <div class="work-info">
+          <p class="work-cat">Social Media</p>
+          <p class="work-title">Viral Campaign</p>
+        </div>
+      </div>
+    </div>
+    <div class="work-item span2">
+      <div class="work-thumb" style="background: linear-gradient(135deg,#150a00,#2d1500);">
+        <div class="work-bg" style="background: linear-gradient(135deg,#150a00,#2d1500);"></div>
+        <div class="work-play"><div class="play-icon"></div></div>
+        <div class="work-info">
+          <p class="work-cat">Showreel</p>
+          <p class="work-title">2024 Highlight Reel</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- SERVICES -->
+<section class="section services" id="services">
+  <p class="section-label reveal">What I Offer</p>
+  <h2 class="section-title reveal">Services</h2>
+
+  <div class="services-grid reveal">
+    <div class="service-item">
+      <div class="service-num">01</div>
+      <h3 class="service-name">Cinematic Editing</h3>
+      <p class="service-desc">Story-driven cuts with perfect pacing. From raw footage to a polished cinematic experience your audience won't forget.</p>
+    </div>
+    <div class="service-item">
+      <div class="service-num">02</div>
+      <h3 class="service-name">Color Grading</h3>
+      <p class="service-desc">Mood and atmosphere through masterful color. Every frame calibrated to match your vision and brand identity.</p>
+    </div>
+    <div class="service-item">
+      <div class="service-num">03</div>
+      <h3 class="service-name">Motion Graphics</h3>
+      <p class="service-desc">Animated titles, lower thirds, and transitions that bring energy and professionalism to your video content.</p>
+    </div>
+    <div class="service-item">
+      <div class="service-num">04</div>
+      <h3 class="service-name">Social Media Cuts</h3>
+      <p class="service-desc">Short-form edits optimized for Reels, TikTok, and YouTube Shorts. Hook-driven, scroll-stopping content.</p>
+    </div>
+    <div class="service-item">
+      <div class="service-num">05</div>
+      <h3 class="service-name">Sound Design</h3>
+      <p class="service-desc">Audio mixing, music syncing, and SFX layering that make your visuals hit twice as hard.</p>
+    </div>
+    <div class="service-item">
+      <div class="service-num">06</div>
+      <h3 class="service-name">VFX & Compositing</h3>
+      <p class="service-desc">Visual effects, green screen removal, and scene compositing to make the impossible look effortless.</p>
+    </div>
+  </div>
+
+  <div style="margin-top: 4rem;" class="reveal">
+    <p class="section-label">Tools I Use</p>
+    <div class="tools-list">
+      <span class="tool-badge">Adobe Premiere Pro</span>
+      <span class="tool-badge">DaVinci Resolve</span>
+      <span class="tool-badge">After Effects</span>
+      <span class="tool-badge">Adobe Audition</span>
+      <span class="tool-badge">Final Cut Pro</span>
+      <span class="tool-badge">Photoshop</span>
+      <span class="tool-badge">Capcut</span>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="section" id="about">
+  <div class="about-grid">
+    <div class="about-visual reveal">
+      <div class="about-visual-inner">HM</div>
+      <div class="about-accent"></div>
+    </div>
+    <div class="about-text reveal">
+      <p class="section-label">About Me</p>
+      <h2 class="section-title">The Editor<br>Behind the<br>Frames</h2>
+      <p>I'm <strong>Hassan Masroor</strong>, a professional video editor based in Pakistan with a passion for crafting visual stories that leave a lasting impact. I believe every frame is an opportunity to evoke emotion.</p>
+      <p>With <strong>5+ years of experience</strong> across commercials, documentaries, music videos, and social media content — I bring both technical precision and artistic intuition to every project.</p>
+      <p>Whether you're a brand looking to launch a campaign, a musician who needs the perfect video, or a filmmaker who needs a skilled editorial hand — <strong>I'm the person you call.</strong></p>
+      <div style="margin-top: 2rem;">
+        <a href="#contact" class="btn-primary">Work With Me</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- CONTACT -->
+<section class="contact" id="contact">
+  <p class="section-label">Let's Collaborate</p>
+  <h2 class="section-title">Start a<br>Project</h2>
+
+  <div class="contact-grid">
+    <div class="contact-info">
+      <p>Have a project in mind? I'd love to hear about it. Let's create something remarkable together.</p>
+      <div class="contact-links">
+        <a href="mailto:hassan@example.com" class="contact-link">
+          <span>hassan@example.com</span>
+          <span>→</span>
+        </a>
+        <a href="#" class="contact-link">
+          <span>Instagram</span>
+          <span>→</span>
+        </a>
+        <a href="#" class="contact-link">
+          <span>LinkedIn</span>
+          <span>→</span>
+        </a>
+        <a href="#" class="contact-link">
+          <span>YouTube / Showreel</span>
+          <span>→</span>
+        </a>
+      </div>
+    </div>
+
+    <div class="contact-form">
+      <input type="text" placeholder="Your Name" />
+      <input type="email" placeholder="Email Address" />
+      <input type="text" placeholder="Project Type (e.g. Commercial, Music Video...)" />
+      <textarea placeholder="Tell me about your project..."></textarea>
+      <button class="btn-send">Send Message</button>
+    </div>
+  </div>
+</section>
+
+<!-- FOOTER -->
+<footer>
+  <p>© 2024 Hassan Masroor. All rights reserved.</p>
+  <span class="footer-logo">HM</span>
+  <p>Crafted with passion · Pakistan</p>
+</footer>
+
+<script>
+  // Custom cursor
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursorRing');
+  let mx = 0, my = 0, rx = 0, ry = 0;
+
+  document.addEventListener('mousemove', e => {
+    mx = e.clientX; my = e.clientY;
+    cursor.style.left = mx + 'px';
+    cursor.style.top = my + 'px';
+  });
+
+  function animRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx + 'px';
+    ring.style.top = ry + 'px';
+    requestAnimationFrame(animRing);
+  }
+  animRing();
+
+  document.querySelectorAll('a, button, .work-item').forEach(el => {
+    el.addEventListener('mouseenter', () => {
+      cursor.style.width = '20px';
+      cursor.style.height = '20px';
+      ring.style.width = '60px';
+      ring.style.height = '60px';
+    });
+    el.addEventListener('mouseleave', () => {
+      cursor.style.width = '12px';
+      cursor.style.height = '12px';
+      ring.style.width = '40px';
+      ring.style.height = '40px';
+    });
+  });
+
+  // Scroll reveal
+  const reveals = document.querySelectorAll('.reveal');
+  const observer = new IntersectionObserver(entries => {
+    entries.forEach(e => {
+      if (e.isIntersecting) { e.target.classList.add('visible'); }
+    });
+  }, { threshold: 0.15 });
+  reveals.forEach(r => observer.observe(r));
+</script>
+</body>
+</html>
